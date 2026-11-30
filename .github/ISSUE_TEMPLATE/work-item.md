@@ -8,24 +8,4 @@ assignees: ""
 
 **Milestone:** MNN - Outcome
 
-## Goal
-
-Describe the problem and observable result.
-
-## Scope
-
-- Included behavior and boundaries.
-
-## Design decisions
-
-- Important choices, assumptions, compatibility effects, and ADR links.
-
-## Acceptance criteria
-
-- [ ] Observable success and verification evidence.
-- [ ] Relevant rejection or failure behavior.
-- [ ] Documentation and operational effects.
-
-## Out of scope
-
-- Explicit exclusions and deferred work.
+Describe the outcome, scope and dependencies. Include acceptance criteria for observable success and relevant failure behavior.
