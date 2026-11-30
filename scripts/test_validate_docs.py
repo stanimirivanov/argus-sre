@@ -162,55 +162,25 @@ class DecisionTests(unittest.TestCase):
 
 
 class TemplateTests(unittest.TestCase):
-    def test_issue_template_drift_is_reported(self) -> None:
+    def test_evidence_prompts_are_independent_of_layout(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            issue = root / ".github" / "ISSUE_TEMPLATE" / "work-item.md"
-            pull_request = root / ".github" / "PULL_REQUEST_TEMPLATE.md"
+            issue = root / ".github/ISSUE_TEMPLATE/work-item.md"
             issue.parent.mkdir(parents=True)
-            pull_request.parent.mkdir(parents=True, exist_ok=True)
-            body = "\n\n".join(f"## {heading}\n\nText" for heading in validate_docs.ISSUE_HEADINGS)
-            issue.write_text(body + "\n", encoding="utf-8")
-            pull_request.write_text(
-                "\n\n".join(f"## {heading}\n\nText" for heading in validate_docs.PR_HEADINGS)
-                + "\n"
-                + "\n".join(validate_docs.PR_PROMPTS)
-                + "\n",
-                encoding="utf-8",
-            )
-            (root / "CONTRIBUTING.md").write_text(
-                "Every implementation issue uses this body:\n\n```markdown\nDifferent\n```\n",
-                encoding="utf-8",
-            )
+            issue.write_text("Acceptance criteria for failure behavior. Milestone.", encoding="utf-8")
+            pr = root / ".github/PULL_REQUEST_TEMPLATE.md"
+            pr.write_text("Residual risk. Compatibility. Verification. Milestone and issue.", encoding="utf-8")
+            self.assertEqual(validate_docs.validate_templates(root), [])
 
+            issue.write_text("---\nname: failure\n---\nMilestone. Acceptance criteria.", encoding="utf-8")
+            pr.write_text("Verification. Milestone and issue. Compatibility.", encoding="utf-8")
             self.assertEqual(
                 validate_docs.validate_templates(root),
-                [".github/ISSUE_TEMPLATE/work-item.md: body differs from the canonical CONTRIBUTING.md issue body"],
+                [
+                    ".github/ISSUE_TEMPLATE/work-item.md: missing prompt for 'failure'",
+                    ".github/PULL_REQUEST_TEMPLATE.md: missing prompt for 'residual risk'",
+                ],
             )
-
-    def test_pull_request_heading_order_and_prompts_are_enforced(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            issue = root / ".github" / "ISSUE_TEMPLATE" / "work-item.md"
-            pull_request = root / ".github" / "PULL_REQUEST_TEMPLATE.md"
-            issue.parent.mkdir(parents=True)
-            pull_request.parent.mkdir(parents=True, exist_ok=True)
-            canonical = "\n\n".join(f"## {heading}\n\nText" for heading in validate_docs.ISSUE_HEADINGS)
-            issue.write_text(canonical + "\n", encoding="utf-8")
-            reordered = tuple(reversed(validate_docs.PR_HEADINGS))
-            pull_request.write_text(
-                "\n\n".join(f"## {heading}\n" for heading in reordered) + "\n",
-                encoding="utf-8",
-            )
-            (root / "CONTRIBUTING.md").write_text(
-                f"Every implementation issue uses this body:\n\n```markdown\n{canonical}\n```\n",
-                encoding="utf-8",
-            )
-
-            errors = validate_docs.validate_templates(root)
-
-            self.assertTrue(any("headings differ" in error for error in errors))
-            self.assertTrue(any("missing required prompt" in error for error in errors))
 
 
 class WorkflowTests(unittest.TestCase):

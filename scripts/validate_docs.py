@@ -54,28 +54,6 @@ ADR_HEADER_PATTERN = re.compile(r"^# ADR-(\d{4}): (.+)$")
 MILESTONE_PATTERN = re.compile(r"^## (M\d{2} - .+)$", re.MULTILINE)
 ADR_STATUSES = {"Proposed", "Accepted", "Rejected", "Deprecated", "Superseded"}
 ADR_METADATA = ("Status", "Date", "Milestone", "Deciders", "Supersedes", "Superseded by")
-ISSUE_HEADINGS = ("Goal", "Scope", "Design decisions", "Acceptance criteria", "Out of scope")
-PR_HEADINGS = (
-    "Linked work",
-    "Outcome and scope",
-    "Design, compatibility, and operations",
-    "Verification",
-    "Limitations and review",
-)
-PR_PROMPTS = (
-    "Issue:",
-    "Milestone:",
-    "Problem and resulting behavior:",
-    "Boundaries and deliberate exclusions:",
-    "Assumptions and unresolved questions:",
-    "ADRs:",
-    "Contract/API/schema effects:",
-    "Security/privacy effects:",
-    "Rollout and recovery:",
-    "Commands and evidence:",
-    "Checks not run, blocking conditions, and residual risk:",
-    "Known limitations and follow-up:",
-)
 ACTION_USE_PATTERN = re.compile(r"^\s*(?:-\s*)?uses:\s*(.*?)\s*$")
 YAML_BLOCK_SCALAR_PATTERN = re.compile(r"^\s*(?:-\s*)?[^:#]+:\s*[|>][+-]?\d*\s*(?:#.*)?$")
 SEMANTIC_MAJOR_ACTION_PATTERN = re.compile(r"^[^@\s]+@v[1-9]\d*$")
@@ -344,11 +322,6 @@ def validate_milestones(root: Path) -> list[str]:
     return []
 
 
-def markdown_headings(text: str) -> tuple[str, ...]:
-    """Return ordered level-two heading text outside fenced code."""
-    return tuple(line[3:].strip() for line in markdown_without_fences(text).splitlines() if line.startswith("## "))
-
-
 def issue_body(text: str) -> str:
     """Remove optional YAML front matter from an issue template."""
     if not text.startswith("---\n"):
@@ -357,40 +330,22 @@ def issue_body(text: str) -> str:
     return text[end + 5 :].strip() if end >= 0 else text.strip()
 
 
-def canonical_issue_body(contributing: str) -> str | None:
-    """Extract the canonical fenced issue body from CONTRIBUTING.md."""
-    marker = "Every implementation issue uses this body:"
-    start = contributing.find(marker)
-    if start < 0:
-        return None
-    match = re.search(r"```markdown\n(.*?)\n```", contributing[start:], re.DOTALL)
-    return match.group(1).strip() if match else None
-
-
 def validate_templates(root: Path) -> list[str]:
-    """Keep issue and pull-request templates aligned with contributor policy."""
-    issue_path = root / ".github" / "ISSUE_TEMPLATE" / "work-item.md"
-    pull_request_path = root / ".github" / "PULL_REQUEST_TEMPLATE.md"
-    contributing_path = root / "CONTRIBUTING.md"
-    if not issue_path.exists() or not pull_request_path.exists() or not contributing_path.exists():
-        return []
+    """Check evidence prompts independently of the layout selected by a skill."""
+    prompts = {
+        ".github/ISSUE_TEMPLATE/work-item.md": ("milestone", "acceptance criteria", "failure"),
+        ".github/PULL_REQUEST_TEMPLATE.md": ("issue", "milestone", "verification", "compatibility", "residual risk"),
+    }
     errors: list[str] = []
-    issue_text = issue_path.read_text(encoding="utf-8-sig")
-    issue_headings = markdown_headings(issue_text)
-    if issue_headings != ISSUE_HEADINGS:
-        errors.append(".github/ISSUE_TEMPLATE/work-item.md: level-two headings differ from canonical order")
-    canonical = canonical_issue_body(contributing_path.read_text(encoding="utf-8-sig"))
-    if canonical is None:
-        errors.append("CONTRIBUTING.md: canonical implementation-issue body is missing")
-    elif issue_body(issue_text) != canonical:
-        errors.append(".github/ISSUE_TEMPLATE/work-item.md: body differs from the canonical CONTRIBUTING.md issue body")
-    pull_request_text = pull_request_path.read_text(encoding="utf-8-sig")
-    pull_request_headings = markdown_headings(pull_request_text)
-    if pull_request_headings != PR_HEADINGS:
-        errors.append(".github/PULL_REQUEST_TEMPLATE.md: level-two headings differ from canonical order")
-    for prompt in PR_PROMPTS:
-        if prompt not in pull_request_text:
-            errors.append(f".github/PULL_REQUEST_TEMPLATE.md: missing required prompt '{prompt}'")
+    for relative_path, required in prompts.items():
+        path = root / relative_path
+        if not path.is_file():
+            errors.append(f"{relative_path}: template is missing")
+            continue
+        body = issue_body(path.read_text(encoding="utf-8-sig")).lower()
+        for prompt in required:
+            if prompt not in body:
+                errors.append(f"{relative_path}: missing prompt for '{prompt}'")
     return errors
 
 

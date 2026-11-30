@@ -79,47 +79,7 @@ Milestones use `MNN - Short outcome`, beginning with M01. Published numbers are
 never reused or renumbered. Refresh external milestone state immediately before
 allocating a new number; resolve a collision by selecting the next number.
 
-Every implementation issue uses this body:
-
-```markdown
-**Milestone:** MNN - Outcome
-
-## Goal
-
-Describe the problem and observable result.
-
-## Scope
-
-- Included behavior and boundaries.
-
-## Design decisions
-
-- Important choices, assumptions, compatibility effects, and ADR links.
-
-## Acceptance criteria
-
-- [ ] Observable success and verification evidence.
-- [ ] Relevant rejection or failure behavior.
-- [ ] Documentation and operational effects.
-
-## Out of scope
-
-- Explicit exclusions and deferred work.
-```
-
-## Pull-request-sized work
-
-A pull request MUST solve one coherent problem, leave the repository verifiable,
-include the relevant implementation, tests, docs, contracts, and migrations,
-and demonstrate important failure behavior. A default delivery slice is larger
-than one schema, interface, adapter, or documentation fragment.
-
-Split a planned slice only when its parts have independently useful outcomes and
-materially different risk, ownership, rollout, or review needs. Do not mix
-unrelated refactoring, dependency updates, generated churn, or formatting.
-
-When one approved outcome requires multiple dependent pull requests, follow the
-[execution-plan guidance](docs/development/harness.md#multi-pr-execution-plans).
+Use the applicable Matt Pocock skill to structure a ticket or PR. Include the milestone, observable acceptance criteria and important failure cases. Link dependencies and record material compatibility decisions. For PRs, include linked work, verification, compatibility effects and residual risk.
 
 ## Architecture and security review
 
